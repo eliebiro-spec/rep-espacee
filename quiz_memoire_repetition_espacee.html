@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz – Répétition Espacée & Courbe de l'Oubli</title>
+<style>
+  :root {
+    --indigo: #534AB7;
+    --indigo-light: #EEEDFE;
+    --indigo-dark: #3C3489;
+    --indigo-deep: #26215C;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --teal-dark: #0F6E56;
+    --amber: #EF9F27;
+    --amber-light: #FAEEDA;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --blue: #378ADD;
+    --blue-light: #E6F1FB;
+    --gray-100: #F5F5F3;
+    --gray-200: #E8E8E5;
+    --gray-400: #9A9A96;
+    --text: #1a1a18;
+    --text-muted: #666663;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #F0F0F5;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .app {
+    flex: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 20px 16px 80px;
+    width: 100%;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* HOME */
+  .home-hero {
+    background: var(--indigo);
+    border-radius: var(--radius);
+    padding: 36px 28px 28px;
+    color: #EEEDFE;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .home-hero::before {
+    content: '∿';
+    position: absolute;
+    right: 18px; top: 10px;
+    font-size: 96px;
+    opacity: 0.1;
+    color: white;
+  }
+  .home-hero-tag { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #AFA9EC; margin-bottom: 10px; }
+  .home-hero h1 { font-size: 23px; font-weight: 600; line-height: 1.3; margin-bottom: 8px; color: #fff; }
+  .home-hero p { font-size: 14px; line-height: 1.6; color: #AFA9EC; }
+
+  .levels-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .level-card {
+    background: white;
+    border-radius: var(--radius-sm);
+    padding: 14px 12px;
+    border: 1px solid var(--gray-200);
+    text-align: center;
+    position: relative;
+  }
+  .level-card .lc-icon { font-size: 22px; margin-bottom: 6px; }
+  .level-card .lc-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .level-card .lc-desc { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+  .level-card.locked { opacity: 0.5; }
+  .level-card.unlocked .lc-name { color: var(--indigo-dark); }
+  .level-card.completed { border-color: var(--indigo); background: var(--indigo-light); }
+  .level-card .lc-check { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; background: var(--indigo); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; }
+
+  .btn {
+    display: block; width: 100%; padding: 14px 20px;
+    border-radius: var(--radius-sm); border: none;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    text-align: center; transition: transform 0.1s, opacity 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--indigo); color: white; }
+  .btn-primary:hover { background: var(--indigo-dark); }
+  .btn-secondary { background: white; color: var(--text); border: 1px solid var(--gray-200); }
+  .btn-secondary:hover { background: var(--gray-100); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .info-box {
+    background: white; border-radius: var(--radius-sm); padding: 14px 16px;
+    border: 1px solid var(--gray-200); font-size: 13px; color: var(--text-muted);
+    line-height: 1.6; margin-bottom: 16px;
+  }
+  .info-box strong { color: var(--text); }
+
+  /* QUIZ */
+  .quiz-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; padding: 12px 16px;
+    background: white; border-radius: var(--radius-sm); border: 1px solid var(--gray-200);
+  }
+  .quiz-level-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 4px 10px; border-radius: 20px;
+  }
+  .tag-decouvre { background: var(--teal-light); color: var(--teal-dark); }
+  .tag-alaise { background: var(--indigo-light); color: var(--indigo-dark); }
+  .tag-expert { background: var(--amber-light); color: #633806; }
+
+  .quiz-progress-text { font-size: 13px; font-weight: 600; color: var(--text); }
+  .quiz-score-mini { font-size: 12px; color: var(--text-muted); }
+
+  .progress-bar { height: 5px; background: var(--gray-200); border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--indigo); border-radius: 3px; transition: width 0.3s; }
+
+  .question-card {
+    background: white; border-radius: var(--radius); border: 1px solid var(--gray-200);
+    padding: 22px 20px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }
+  .question-num { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 10px; }
+  .question-text { font-size: 16px; font-weight: 500; line-height: 1.55; color: var(--text); }
+
+  .answers-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .answer-btn {
+    width: 100%; padding: 13px 16px;
+    background: white; border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm); font-size: 14px;
+    text-align: left; cursor: pointer; color: var(--text);
+    line-height: 1.4; transition: border-color 0.15s, background 0.15s;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .answer-btn:hover:not(:disabled) { border-color: var(--indigo); background: var(--indigo-light); }
+  .answer-btn .ans-letter {
+    min-width: 24px; height: 24px; border-radius: 50%;
+    background: var(--gray-100); display: flex; align-items: center;
+    justify-content: center; font-size: 11px; font-weight: 700;
+    color: var(--text-muted); flex-shrink: 0;
+  }
+  .answer-btn.correct { border-color: var(--teal); background: var(--teal-light); }
+  .answer-btn.correct .ans-letter { background: var(--teal); color: white; }
+  .answer-btn.wrong { border-color: var(--red); background: var(--red-light); }
+  .answer-btn.wrong .ans-letter { background: var(--red); color: white; }
+  .answer-btn.dimmed { opacity: 0.42; }
+  .answer-btn:disabled { cursor: not-allowed; }
+
+  .feedback-box {
+    border-radius: var(--radius-sm); padding: 14px 16px;
+    font-size: 13px; line-height: 1.6; margin-bottom: 14px; display: none;
+  }
+  .feedback-box.correct { background: var(--teal-light); border: 1px solid #5DCAA5; color: #085041; }
+  .feedback-box.wrong { background: var(--red-light); border: 1px solid #F09595; color: #A32D2D; }
+  .feedback-box .fb-verdict { font-weight: 700; margin-bottom: 4px; font-size: 14px; }
+
+  /* RESULTS */
+  .result-hero {
+    border-radius: var(--radius); padding: 28px 22px;
+    text-align: center; margin-bottom: 16px;
+  }
+  .result-hero.pass { background: var(--indigo); color: white; }
+  .result-hero.fail { background: #F5F5F3; border: 1px solid var(--gray-200); }
+  .result-score { font-size: 56px; font-weight: 700; line-height: 1; margin: 8px 0 4px; }
+  .result-hero.pass .result-score { color: white; }
+  .result-hero.fail .result-score { color: var(--text); }
+  .result-label { font-size: 14px; opacity: 0.8; }
+  .result-verdict { font-size: 18px; font-weight: 600; margin-top: 10px; }
+
+  .errors-section { margin-bottom: 16px; }
+  .errors-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px; }
+  .error-item {
+    background: white; border-radius: var(--radius-sm);
+    border: 1px solid var(--gray-200); border-left: 3px solid var(--red);
+    padding: 14px 16px; margin-bottom: 10px; font-size: 13px; line-height: 1.6;
+  }
+  .error-q { font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .error-yours { color: var(--red); margin-bottom: 3px; }
+  .error-correct { color: var(--teal-dark); font-weight: 600; margin-bottom: 4px; }
+  .error-explain { color: var(--text-muted); font-style: italic; }
+
+  /* BADGE */
+  .badge-screen { text-align: center; padding: 30px 20px; }
+  .badge-icon {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: var(--indigo); display: flex; align-items: center;
+    justify-content: center; font-size: 52px;
+    margin: 0 auto 20px;
+    box-shadow: 0 0 0 8px var(--indigo-light), 0 0 0 16px #d6d4f5;
+  }
+  .badge-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+  .badge-msg { font-size: 15px; color: var(--text-muted); line-height: 1.6; max-width: 480px; margin: 0 auto 24px; }
+  .badge-msg strong { color: var(--indigo-dark); }
+  .stars { font-size: 28px; margin-bottom: 16px; letter-spacing: 4px; }
+  .badge-level-tags { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+  .badge-level-tags span { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(240,240,245,0.95); backdrop-filter: blur(6px);
+    text-align: center; padding: 10px; font-size: 12px;
+    color: var(--text-muted); border-top: 1px solid var(--gray-200); z-index: 10;
+  }
+  footer span { color: var(--indigo-dark); font-weight: 600; }
+
+  @media (max-width: 480px) {
+    .levels-grid { grid-template-columns: 1fr; }
+    .home-hero h1 { font-size: 20px; }
+    .question-text { font-size: 15px; }
+    .result-score { font-size: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="app">
+    <div class="home-hero">
+      <div class="home-hero-tag">Neuroéducation · Quiz formatif</div>
+      <h1>Répétition Espacée &amp; Courbe de l'Oubli</h1>
+      <p>Explorez les mécanismes de la mémoire humaine et les stratégies qui permettent de mémoriser durablement.</p>
+    </div>
+    <div class="info-box">
+      <strong>Comment ça marche ?</strong> 10 questions aléatoires par niveau · Score minimum <strong>80%</strong> pour passer au suivant · Correction formative détaillée · Badge final après les 3 niveaux.
+    </div>
+    <div class="levels-grid" id="levels-grid"></div>
+    <button class="btn btn-primary" id="btn-start" onclick="startCurrentLevel()">Commencer →</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="screen-quiz" class="screen">
+  <div class="app">
+    <div class="quiz-header">
+      <span class="quiz-level-tag" id="quiz-level-tag">Je découvre</span>
+      <span class="quiz-progress-text" id="quiz-progress">Q 1/10</span>
+      <span class="quiz-score-mini" id="quiz-score-mini">Score : 0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="question-card">
+      <div class="question-num" id="q-num">Question 1</div>
+      <div class="question-text" id="q-text"></div>
+    </div>
+    <div class="answers-list" id="answers-list"></div>
+    <div class="feedback-box" id="feedback-box">
+      <div class="fb-verdict" id="fb-verdict"></div>
+      <div id="fb-explain"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-next" style="display:none" onclick="nextQuestion()">Question suivante →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="screen-results" class="screen">
+  <div class="app">
+    <div class="result-hero" id="result-hero">
+      <div id="result-emoji" style="font-size:36px; margin-bottom:6px;"></div>
+      <div class="result-score" id="result-score"></div>
+      <div class="result-label">de réussite</div>
+      <div id="result-prog-bar" style="margin:12px 0 6px; height:8px; background:rgba(255,255,255,0.25); border-radius:4px; overflow:hidden;">
+        <div id="result-prog-fill" style="height:100%; border-radius:4px; transition:width 0.6s ease; background:rgba(255,255,255,0.85); width:0%;"></div>
+      </div>
+      <div class="result-verdict" id="result-verdict"></div>
+    </div>
+    <div class="errors-section" id="errors-section" style="display:none">
+      <div class="errors-title">📋 Révision des erreurs</div>
+      <div id="errors-list"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-next-level" onclick="nextLevelOrBadge()" style="margin-bottom:10px"></button>
+    <button class="btn btn-secondary" onclick="retryLevel()">↺ Réessayer ce niveau</button>
+  </div>
+</div>
+
+<!-- BADGE -->
+<div id="screen-badge" class="screen">
+  <div class="app">
+    <div class="badge-screen">
+      <div class="badge-icon">🧠</div>
+      <div class="stars">★ ★ ★</div>
+      <div class="badge-title">Expertise atteinte !</div>
+      <div class="badge-level-tags">
+        <span style="background:var(--teal-light);color:var(--teal-dark);">✓ Je découvre</span>
+        <span style="background:var(--indigo-light);color:var(--indigo-dark);">✓ Je suis à l'aise</span>
+        <span style="background:var(--amber-light);color:#633806;">✓ J'approche de l'expertise</span>
+      </div>
+      <div class="badge-msg">
+        Bravo, te voilà riche de nouvelles connaissances sur : <strong>La Répétition Espacée &amp; la Courbe de l'Oubli</strong>.<br><br>
+        Tu maîtrises maintenant les mécanismes de l'oubli, la logique d'Ebbinghaus, les stratégies de récupération et les conditions d'une mémorisation durable. <em>Memory unlocked. 💾</em>
+      </div>
+      <button class="btn btn-primary" style="max-width:320px; margin:0 auto 10px;" onclick="resetAll()">↺ Recommencer depuis le début</button>
+      <button class="btn btn-secondary" style="max-width:320px; margin:0 auto;" onclick="confirmReset()">🗑 Réinitialiser et effacer tous les scores</button>
+    </div>
+  </div>
+</div>
+
+<footer>Propulsé par <span>Elie Biro</span></footer>
+
+<script>
+// ═══════════════════ BANQUE DE QUESTIONS ═══════════════════
+
+const QUESTIONS = {
+
+  // ─────────────── JE DÉCOUVRE (30 questions) ───────────────
+  decouvre: [
+    {
+      q: "Qui a découvert et formalisé la courbe de l'oubli ?",
+      a: ["Hermann Ebbinghaus, psychologue du XIXe siècle","William James, philosophe américain","Ivan Pavlov, physiologiste russe","Alan Baddeley, cognitiviste britannique"],
+      correct: 0,
+      explain: "Ebbinghaus est le premier à avoir mesuré expérimentalement le taux d'oubli en apprenant et re-testant des listes de syllabes sans signification sur lui-même."
+    },
+    {
+      q: "Quel matériau Ebbinghaus a-t-il utilisé pour ses expériences ?",
+      a: ["Des trigrammes sans sens, dénués de signification","Des listes de mots courants du quotidien","Des phrases tirées de textes littéraires","Des équations et formules mathématiques"],
+      correct: 0,
+      explain: "Ebbinghaus choisit des trigrammes sans sens pour isoler la mémoire pure de tout effet d'association ou de sens préexistant dans la langue."
+    },
+    {
+      q: "Que retient-on environ au bout de 7 jours sans révision ?",
+      a: ["Environ 20 % de ce qui a été appris","Environ 50 % de ce qui a été appris","Environ 70 % de ce qui a été appris","Presque rien, moins de 5 % du contenu"],
+      correct: 0,
+      explain: "La courbe d'Ebbinghaus montre qu'au bout de 7 jours sans reprise, on ne retient plus que 20 % environ de ce qui a été appris — l'oubli est donc massif et très rapide."
+    },
+    {
+      q: "Quand l'oubli est-il le plus massif après un apprentissage ?",
+      a: ["Immédiatement après, dans les premières heures","Plusieurs semaines après l'apprentissage","Après un mois environ sans révision","L'oubli est régulier et constant dans le temps"],
+      correct: 0,
+      explain: "Contrairement à l'idée reçue, l'oubli n'est pas progressif. Il est brutal et massif dès les premières heures qui suivent l'apprentissage, puis s'atténue progressivement."
+    },
+    {
+      q: "Qu'est-ce que la répétition espacée ?",
+      a: ["Reprendre une information à des intervalles croissants dans le temps","Réviser intensément la veille de chaque examen","Lire et relire ses notes chaque soir régulièrement","Apprendre de nouvelles notions à chaque session"],
+      correct: 0,
+      explain: "La répétition espacée consiste à réactiver une information à des intervalles de temps croissants — d'abord proche, puis de plus en plus éloigné. C'est le principe de la réactivation à rythme expansé."
+    },
+    {
+      q: "Combien de reprises faut-il pour consolider une mémoire sémantique ?",
+      a: ["Environ 4 à 6 reprises espacées dans le temps","Une seule reprise longue et intensive suffit","Entre 1 et 2 relectures attentives du contenu","Entre 10 et 15 répétitions rapprochées"],
+      correct: 0,
+      explain: "La recherche indique qu'une information sémantique nécessite environ 4 à 6 reprises espacées pour être consolidée en mémoire à long terme — bien plus que ce que les élèves pensent."
+    },
+    {
+      q: "Quelle métaphore illustre le mieux la répétition espacée ?",
+      a: ["Une route en forêt qui s'efface si on ne l'emprunte plus","Un muscle qui grossit avec l'effort continu","Un disque dur qui stocke les données définitivement","Un robinet qu'on ouvre régulièrement chaque jour"],
+      correct: 0,
+      explain: "L'image de la route en forêt est parlante : à force de passer, un chemin se trace. Si on cesse de l'emprunter, l'herbe repousse — c'est exactement ce que fait l'oubli avec les traces mnésiques."
+    },
+    {
+      q: "Quelles sont les trois grandes phases de la mémorisation ?",
+      a: ["Encodage, stockage et maintien, récupération","Attention, compréhension, et mémorisation directe","Lecture active, relecture, et révision finale","Entrée sensorielle, traitement, et sortie motrice"],
+      correct: 0,
+      explain: "La mémorisation comporte trois phases : l'encodage (signaux → traces biologiques), le stockage et maintien (consolidation), et la récupération (accès volontaire ou spontané à l'information)."
+    },
+    {
+      q: "La mémoire de travail (MdT) et la mémoire à long terme sont-elles identiques ?",
+      a: ["Non, la MdT est une fonction exécutive temporaire, pas un stockage","Oui, c'est la même mémoire avec des niveaux différents","Non, mais la MdT est plus puissante que la MLT","Oui, car toute information passe d'abord par la MLT"],
+      correct: 0,
+      explain: "La MdT est aujourd'hui considérée comme une fonction exécutive de traitement temporaire, non une mémoire à part entière. La MLT est le véritable espace de stockage durable des connaissances."
+    },
+    {
+      q: "Quel est le rôle du sommeil dans la mémorisation ?",
+      a: ["Il consolide les notions apprises en les rejouant rapidement","Il efface les informations inutiles sans rien consolider","Il n'a aucun rôle prouvé dans la mémorisation","Il consolide uniquement les souvenirs très émotionnels"],
+      correct: 0,
+      explain: "Le sommeil joue un rôle crucial : il permet au cerveau de repasser et consolider les informations apprises en journée. Différentes phases du sommeil activent différents types de mémorisation."
+    },
+    {
+      q: "La mémoire fonctionne-t-elle comme un muscle qu'on entraîne ?",
+      a: ["Non, ce n'est pas un organe unique qu'on développe globalement","Oui, tout exercice de mémorisation renforce l'ensemble","Oui, mais uniquement pour la mémoire verbale et chiffrée","Non, mais uniquement chez les adultes de plus de 40 ans"],
+      correct: 0,
+      explain: "C'est un mythe courant. La mémoire n'est pas un muscle à entraîner globalement. Nous avons des dizaines de systèmes distincts — être bon dans l'un ne signifie pas être bon dans les autres."
+    },
+    {
+      q: "Comprendre un contenu garantit-il de le mémoriser durablement ?",
+      a: ["Non, comprendre et mémoriser sont deux processus bien distincts","Oui, la compréhension implique automatiquement la mémorisation","Cela dépend uniquement de la difficulté du contenu","Oui, car comprendre active directement la mémoire longue"],
+      correct: 0,
+      explain: "C'est une confusion très fréquente. Comprendre et mémoriser sont deux processus cognitifs différents, même s'ils sont liés. On peut comprendre parfaitement et oublier rapidement sans révision."
+    },
+    {
+      q: "Quel type de mémoire est principalement sollicité à l'école ?",
+      a: ["La mémoire sémantique, pour les savoirs généraux","La mémoire épisodique, pour les souvenirs vécus","La mémoire procédurale, pour les automatismes","La mémoire perceptive, pour les impressions sensorielles"],
+      correct: 0,
+      explain: "Les apprentissages scolaires mobilisent essentiellement la mémoire sémantique — celle qui stocke les connaissances déclarables, les faits et les concepts généraux. C'est aussi la plus vulnérable à l'oubli."
+    },
+    {
+      q: "Qu'est-ce que la mémoire épisodique ?",
+      a: ["La mémoire des souvenirs personnels liés à un moment précis","La mémoire des faits et connaissances générales du monde","La mémoire des gestes et automatismes acquis","La mémoire des perceptions et impressions sensorielles"],
+      correct: 0,
+      explain: "La mémoire épisodique stocke les souvenirs personnels uniques, fortement liés à leur contexte. Le souvenir, c'est 'une fois'. Elle est fragile et se déforme avec le temps."
+    },
+    {
+      q: "La mémoire procédurale stocke quel type d'information ?",
+      a: ["Les automatismes et routines réalisés sans effort conscient","Les faits historiques et dates importantes","Les émotions intenses et souvenirs traumatiques","Les souvenirs personnels liés à des contextes précis"],
+      correct: 0,
+      explain: "La mémoire procédurale stocke les automatismes : faire du vélo, lire, jouer d'un instrument. Ces procédures sont inconscientes et rapides, libérant de la place en mémoire de travail."
+    },
+    {
+      q: "Pourquoi relire passivement ses notes avant un examen est-il inefficace ?",
+      a: ["Cela crée une illusion de maîtrise sans consolider la mémoire longue","Cela provoque une surcharge cognitive néfaste","Cela ne fonctionne que pour la mémoire procédurale","Cela est efficace uniquement pour mémoriser le matin"],
+      correct: 0,
+      explain: "La relecture passive exploite la mémoire à court terme et crée une sensation de familiarité trompeuse. Sans effort de récupération active, les traces en mémoire longue ne se consolident pas."
+    },
+    {
+      q: "Où se situe la mémoire émotionnelle dans le cerveau ?",
+      a: ["Dans l'amygdale, proche des hippocampes mémoire sémantique","Dans le cortex préfrontal, zone de décision","Dans le cervelet, zone des automatismes moteurs","Dans le tronc cérébral, zone des réflexes vitaux"],
+      correct: 0,
+      explain: "La mémoire émotionnelle est gérée par l'amygdale, voisine des hippocampes responsables des mémoires sémantiques et épisodiques. Cette proximité explique les liens puissants entre émotion et mémorisation."
+    },
+    {
+      q: "À quelle fréquence faut-il espacer les reprises d'une information ?",
+      a: ["À rythme expansé : intervalles croissants et progressifs","Chaque jour à la même heure, sans variation","Une seule fois, la semaine précédant l'examen","Le plus souvent possible, idéalement plusieurs fois par jour"],
+      correct: 0,
+      explain: "Si les reprises sont trop proches, l'effort est moindre. Trop éloignées, il faut reconstruire les liaisons synaptiques. Le rythme expansé (intervalles croissants) optimise la consolidation mémorielle."
+    },
+    {
+      q: "Pourquoi le questionnement est-il supérieur à la relecture pour mémoriser ?",
+      a: ["Il force une récupération active qui consolide bien mieux la trace","Il est plus rapide et moins contraignant à pratiquer","Il est plus motivant que relire des notes rédigées","Il réduit le stress et l'anxiété avant les évaluations"],
+      correct: 0,
+      explain: "L'effet test est l'un des phénomènes les plus solides en psychologie cognitive : se questionner force une récupération active qui renforce les connexions synaptiques bien plus qu'une relecture passive."
+    },
+    {
+      q: "Que signifie 'l'oubli n'est pas binaire' ?",
+      a: ["On ne passe pas brutalement de 'savoir' à 'ne plus savoir'","On oublie soit tout, soit absolument rien du tout","L'oubli affecte toutes les mémoires de façon identique","L'oubli est exactement identique chez tous les individus"],
+      correct: 0,
+      explain: "L'oubli est un phénomène complexe et graduel. On peut oublier un nom puis s'en souvenir soudainement. Plus on en sait sur un sujet, moins on oublie — l'oubli est un continuum, pas un état."
+    },
+    {
+      q: "Qu'est-ce que la mémoire prospective ?",
+      a: ["La capacité à se souvenir d'intentions et projets futurs","La mémoire des événements passés bien mémorisés","La mémoire des informations maintenues à court terme","La mémoire des apprentissages récents des derniers jours"],
+      correct: 0,
+      explain: "La mémoire prospective permet de se projeter dans le futur : retenir ce qu'on a prévu de faire, quelles décisions on a prises. Elle est activée en moyenne 60 fois par jour."
+    },
+    {
+      q: "Que se passe-t-il neurologiquement quand on apprend quelque chose ?",
+      a: ["Des connexions entre réseaux de neurones se créent et renforcent","De nouveaux neurones se créent dans tout le cerveau","Des zones cérébrales entières s'agrandissent physiquement","Les neurones existants se divisent et se multiplient"],
+      correct: 0,
+      explain: "La règle de Hebb stipule que les neurones qui s'activent ensemble se connectent. Apprendre crée et renforce des connexions synaptiques entre réseaux existants — c'est la base de la plasticité cérébrale."
+    },
+    {
+      q: "Quel rôle joue l'attention dans la mémorisation ?",
+      a: ["Elle est indispensable : sans attention, l'encodage est compromis","Elle facilite légèrement mais n'est pas vraiment nécessaire","Elle n'intervient qu'à la phase de récupération mémorielle","Elle concerne uniquement la mémoire de travail immédiate"],
+      correct: 0,
+      explain: "L'attention est une condition nécessaire à l'encodage. Il existe une corrélation directe entre l'intensité attentionnelle et la qualité de la mémorisation. On ne mémorise pas ce qu'on ignore."
+    },
+    {
+      q: "Qu'est-ce qu'une trace neuronale liée à un apprentissage ?",
+      a: ["Un réseau de neurones connectés représentant une notion mémorisée","Une zone cérébrale spécialisée dans un type de mémoire","Un type de neurotransmetteur actif lors de l'apprentissage","Un outil pédagogique pour visualiser la mémoire d'un élève"],
+      correct: 0,
+      explain: "La trace neuronale est le substrat physique d'un souvenir dans le cerveau — un réseau de neurones connectés qui représente une notion. Toute connaissance mémorisée s'appuie sur ce réseau."
+    },
+    {
+      q: "Peut-on faire deux tâches intellectuelles en conscience simultanément ?",
+      a: ["Non, sauf si l'une des deux est parfaitement automatisée","Oui, si les deux tâches sont de natures bien différentes","Oui, si on est suffisamment expérimenté dans les deux","Cela dépend uniquement du type de mémoire sollicitée"],
+      correct: 0,
+      explain: "La conscience ne peut se focaliser que sur un élément à la fois. Deux tâches conscientes simultanées s'alternent avec des lacunes dans chacune. Exception : quand l'une est automatisée, elle ne consomme plus d'attention."
+    },
+    {
+      q: "Quel est l'effet du stress sur la mémorisation ?",
+      a: ["Positif en dose modérée, néfaste au-delà d'un certain seuil","Le stress améliore toujours la mémoire par activation forte","Le stress n'a strictement aucun effet sur la mémorisation","Le stress bloque systématiquement et totalement la mémoire"],
+      correct: 0,
+      explain: "Le cortisol à dose modérée peut renforcer l'encodage. Mais au-delà d'un seuil, l'excès de stress brouille les processus cognitifs, perturbe la MdT et compromet l'encodage durable."
+    },
+    {
+      q: "Qu'est-ce que l'effet de 'difficulté désirable' ?",
+      a: ["Un effort de récupération difficile mais qui renforce durablement","Un contenu trop difficile qui décourage progressivement l'élève","Une technique qui consiste à apprendre plusieurs choses ensemble","Un type d'erreur volontaire qui améliore la compréhension"],
+      correct: 0,
+      explain: "La 'difficulté désirable' désigne des conditions d'apprentissage difficiles à court terme mais plus durables à long terme. L'effort de récupération en est l'exemple central."
+    },
+    {
+      q: "Pourquoi 'plus on sait, plus on mémorise' ?",
+      a: ["Les nouvelles infos s'ancrent sur des réseaux neuronaux préexistants riches","Les personnes cultivées ont un cerveau biologiquement supérieur","La mémoire augmente mécaniquement avec l'âge et l'expérience","Les experts apprennent plus vite uniquement grâce à leur motivation"],
+      correct: 0,
+      explain: "Chaque nouvelle information se connecte à des réseaux de connaissances préexistants (règle de Hebb). Plus on a de connaissances antérieures, plus les nouvelles trouvent des ancres — et moins on oublie."
+    },
+    {
+      q: "Qu'est-ce que la myélinisation et son rapport à l'apprentissage ?",
+      a: ["L'épaississement de la gaine myéline qui consolide les connexions neuronales","Un processus de création de nouveaux neurones cérébraux","La destruction progressive des connexions inutilisées","Un mécanisme de tri des informations en mémoire de travail"],
+      correct: 0,
+      explain: "La myéline entoure les axones et accélère la transmission nerveuse. Son épaississement consolide les connexions — c'est une forme physique d'apprentissage. Elle évolue avec l'entraînement et le désuse."
+    },
+    {
+      q: "Quelle est la règle d'or de la mémorisation durable ?",
+      a: ["L'entraînement répété et espacé, pas la lecture passive","Comprendre à fond une seule fois suffit pour retenir","Réviser intensément la veille de chaque examen","Se reposer systématiquement après chaque session d'apprentissage"],
+      correct: 0,
+      explain: "La règle d'or est sans ambiguïté : entraînement, entraînement, entraînement — réparti dans le temps. C'est la régularité et l'espacement des reprises qui consolident les traces neuronales."
+    },
+    {
+      q: "Qu'implique l'idée qu'apprendre, c'est 'construire et remanier des modèles' ?",
+      a: ["L'apprentissage restructure activement les représentations mentales existantes","L'apprentissage est un processus linéaire et cumulatif simple","Apprendre consiste à mémoriser des faits bien isolés","L'apprentissage dépend uniquement des méthodes d'enseignement"],
+      correct: 0,
+      explain: "Le cerveau ne stocke pas les informations comme un disque dur. Il les intègre dans des modèles mentaux, les remodèle et les relie à ce qui existe déjà — d'où l'importance des connaissances préalables."
+    }
+  ],
+
+  // ─────────────── JE SUIS À L'AISE (30 questions) ───────────────
+  alaise: [
+    {
+      q: "Pourquoi la courbe d'Ebbinghaus est-elle une 'moyenne théorique' ?",
+      a: ["Elle est basée sur du matériel sans sens, le rythme varie selon le contexte","Elle n'est applicable qu'aux enfants de moins de 12 ans","Elle a été entièrement réfutée par des recherches récentes","Elle est universelle mais varie uniquement selon l'âge"],
+      correct: 0,
+      explain: "Ebbinghaus a travaillé avec du matériel artificiel et dénué de sens. Dès qu'on y ajoute du sens, de l'émotion ou du contexte, le taux d'oubli change radicalement — la courbe est une baseline, pas une loi universelle."
+    },
+    {
+      q: "Quelle distinction fait-on entre difficulté de rappel et défaut de mémoire ?",
+      a: ["Ne pas retrouver une info ne signifie pas qu'elle est perdue définitivement","Un défaut de rappel est toujours signe d'une mauvaise mémorisation","Cette distinction théorique n'existe pas en pratique réelle","La difficulté de rappel concerne uniquement la mémoire immédiate"],
+      correct: 0,
+      explain: "Un souvenir peut être présent mais inaccessible sans le bon indice contextuel. C'est pourquoi les indices de récupération (sons, images, contexte) sont si puissants pour débloquer la mémoire."
+    },
+    {
+      q: "Pourquoi la mémorisation est-elle liée au contexte d'apprentissage ?",
+      a: ["Parce que le contexte d'encodage s'encode avec l'information elle-même","Parce que la mémoire est totalement indépendante du contexte","Parce que le contexte n'influence que la mémoire épisodique seule","Parce que le contexte influence seulement les apprentissages émotionnels"],
+      correct: 0,
+      explain: "L'étude des plongeurs illustre ce phénomène : des mots appris sous l'eau étaient mieux rappelés sous l'eau. Retrouver le contexte d'encodage facilite la récupération — c'est la mémoire dépendante du contexte."
+    },
+    {
+      q: "Quelle est la différence entre mémoire sémantique et épisodique à l'école ?",
+      a: ["La sémantique stocke les savoirs généraux, l'épisodique les vécus personnels","Elles stockent les mêmes informations dans des zones différentes","La sémantique est plus robuste à l'oubli que l'épisodique","L'épisodique n'intervient pas dans les apprentissages scolaires formels"],
+      correct: 0,
+      explain: "En contexte scolaire, tout passe d'abord par l'épisodique avant d'être sémantisé — transformé en savoir général, abstrait, réutilisable hors contexte. Ce passage est le cœur du travail pédagogique."
+    },
+    {
+      q: "Que faire face à la vulnérabilité à l'oubli des mémoires sémantiques ?",
+      a: ["Organiser des reprises régulières et espacées tout au long de l'année","Enseigner moins de contenu mais avec plus de profondeur","Faire une seule répétition immédiate après l'apprentissage","Privilégier la mémoire épisodique pour les apprentissages scolaires"],
+      correct: 0,
+      explain: "Les mémoires sémantiques — essentielles à l'école — sont particulièrement exposées à l'oubli. Sans reprises régulières et espacées, elles s'éteignent. C'est l'argument central pour la révision espacée."
+    },
+    {
+      q: "Pourquoi l'automatisation des prérequis facilite-t-elle les nouveaux apprentissages ?",
+      a: ["Les prérequis automatisés libèrent des ressources dans la mémoire de travail","Les prérequis permettent naturellement de mémoriser plus vite","L'automatisation supprime entièrement le besoin de révision","Les automatismes sont stockés définitivement et sans effort"],
+      correct: 0,
+      explain: "La MdT a des capacités limitées. Quand un prérequis est automatisé, il ne consomme plus de ressources en MdT — libérant de la capacité pour traiter les nouvelles informations complexes."
+    },
+    {
+      q: "Pourquoi l'intensité attentionnelle est-elle essentielle à l'encodage ?",
+      a: ["Il existe une corrélation directe entre qualité d'attention et encodage mémoriel","L'attention détermine uniquement la durée de rétention en mémoire","L'intensité attentionnelle est un synonyme de la mémoire de travail","L'attention n'intervient qu'à la phase de récupération mémorielle"],
+      correct: 0,
+      explain: "L'intensité attentionnelle mesure la profondeur du traitement cognitif lors de l'exposition. Une attention soutenue crée un encodage plus riche, avec plus de connexions — d'où une mémorisation plus durable."
+    },
+    {
+      q: "Pourquoi mémorise-t-on mieux le soir que le matin ?",
+      a: ["Le sommeil qui suit immédiatement consolide les apprentissages de la journée","Le matin, le cerveau est trop actif pour mémoriser quoi que ce soit","Les rythmes circadiens favorisent mécaniquement la mémoire le soir","On est naturellement plus concentré le soir car moins sollicité"],
+      correct: 0,
+      explain: "Apprendre le soir permet une consolidation mémorielle nocturne quasi-immédiate. Le sommeil qui suit rejoue les traces nouvellement créées et les renforce. Le matin, le long délai avant le sommeil augmente l'oubli."
+    },
+    {
+      q: "Quelle distinction fait le modèle de Baddeley entre MCT et MdT ?",
+      a: ["La MCT est un modèle passif ancien, la MdT est un système actif de traitement","Ce sont simplement deux noms différents pour la même chose","La MdT possède une capacité bien plus grande que la MCT","La MCT traite exclusivement les informations de nature verbale"],
+      correct: 0,
+      explain: "Baddeley remplace la 'mémoire à court terme' passive par la 'mémoire de travail' active — un système comprenant un calepin visuo-spatial, une boucle phonologique et un administrateur central."
+    },
+    {
+      q: "Quelles sont les limites de la mémoire de travail pour l'apprentissage ?",
+      a: ["Sa faible capacité : une surcharge empêche le transfert vers la MLT","Sa durée de rétention est trop courte pour mémoriser quoi que ce soit","Elle ne peut traiter que des informations de nature verbale","Elle est parfaitement identique chez tous les individus"],
+      correct: 0,
+      explain: "La MdT a une capacité limitée (7 éléments ± 2, Miller). Si on la surcharge, elle sature — aucun encodage efficace en MLT ne peut avoir lieu. Cela justifie de fragmenter les apprentissages et d'automatiser les prérequis."
+    },
+    {
+      q: "Pourquoi la musique avec paroles nuit-elle aux révisions ?",
+      a: ["Elle crée une interférence dans la boucle phonologique de la MdT","La musique est simplement distrayante sans impact cognitif précis","Elle augmente significativement le niveau de cortisol cérébral","Elle active la mémoire émotionnelle au détriment de la sémantique"],
+      correct: 0,
+      explain: "La boucle phonologique traite les informations verbales. La musique avec paroles occupe ce canal en même temps que l'étude de textes — créant une interférence directe. La musique instrumentale génère moins de conflit."
+    },
+    {
+      q: "En quel sens l'apprentissage par la myéline est-il 'réversible' ?",
+      a: ["La myéline s'épaissit avec l'entraînement et s'amincit avec l'inactivité","La myélinisation est un processus irréversible une fois enclenché","La myéline disparaît avec l'âge mais jamais avec le désuse","La myélinisation concerne uniquement les automatismes moteurs corporels"],
+      correct: 0,
+      explain: "Contrairement à une idée répandue, la myélinisation n'est pas définitive. La gaine s'épaissit avec l'entraînement régulier et s'amincit avec le désuse — justification biologique directe de la répétition espacée."
+    },
+    {
+      q: "Quelle différence existe entre 'se souvenir' et 'reconnaître' ?",
+      a: ["Reconnaître valide l'information vue, se souvenir la reconstruit sans indice","Ce sont deux processus cognitifs rigoureusement identiques","La reconnaissance est plus durable que le souvenir libre","Se souvenir est un processus plus passif que simplement reconnaître"],
+      correct: 0,
+      explain: "La reconnaissance (QCM) valide une information présentée. Le rappel libre exige de reconstruire sans indice externe. Les QCM seuls donnent une impression de maîtrise qui peut être trompeuse."
+    },
+    {
+      q: "Pourquoi l'effet test améliore-t-il aussi le transfert vers de nouveaux contextes ?",
+      a: ["La récupération active crée des connexions latérales rendant la connaissance flexible","Il facilite uniquement la mémorisation du contenu verbal étudié","Il améliore le transfert uniquement pour des tâches parfaitement identiques","L'effet test n'a aucun impact prouvé sur le transfert de connaissances"],
+      correct: 0,
+      explain: "L'effet test enrichit le réseau sémantique autour de chaque concept. Ces connexions rendent la connaissance accessible depuis des angles variés — précisément ce que requiert le transfert à de nouveaux contextes."
+    },
+    {
+      q: "Quelle implication pédagogique tire-t-on du fait que 'donner la réponse bloque l'encodage' ?",
+      a: ["Il faut laisser l'élève chercher avant de fournir la réponse","Il faut éviter systématiquement toute correction immédiate en classe","Il faut donner les réponses après un délai précis de 24 heures","Il faut supprimer toutes les corrections collectives en classe"],
+      correct: 0,
+      explain: "Si on fournit la réponse sans laisser chercher, on court-circuite le mécanisme d'encodage. C'est l'effort de récupération qui crée l'apprentissage — pas la simple réception de la bonne réponse."
+    },
+    {
+      q: "Qu'est-ce qu'un groupe de réactivation comme stratégie pédagogique ?",
+      a: ["Des élèves qui réactivent ensemble des connaissances pour renforcer l'encodage","Un groupe de travail collaboratif sur un projet entièrement nouveau","Une méthode d'évaluation systématique et formative entre pairs","Un dispositif de remédiation réservé aux élèves en grande difficulté"],
+      correct: 0,
+      explain: "Les groupes de réactivation exploitent la répétition espacée et l'interaction sociale : verbaliser ses connaissances pour les autres force une récupération active qui enrichit l'encodage."
+    },
+    {
+      q: "Pourquoi éviter la surcharge et le surapprentissage en une seule session ?",
+      a: ["Ils saturent la MdT et réduisent le bénéfice mémoriel de la session","Ils consolident les traces trop vite, rendant la révision inutile","Ils créent des automatismes non désirés difficiles à défaire","Il n'y a aucun risque réel de surapprentissage en contexte scolaire"],
+      correct: 0,
+      explain: "La suractivation et le surapprentissage saturent la MdT et peuvent déclencher un stress contre-productif. L'apprentissage optimal repose sur un dosage équilibré — des sessions plus courtes et plus espacées."
+    },
+    {
+      q: "Que nous apporte le modèle d'Atkinson & Shiffrin sur la mémoire ?",
+      a: ["Il distingue mémoires sensorielles, MdT et MLT en séquence structurée","Il affirme que la mémoire est un système cognitif entièrement unifié","Il identifie les zones cérébrales exactes de chaque type de mémoire","Il explique exclusivement la formation des mémoires émotionnelles"],
+      correct: 0,
+      explain: "Le modèle d'Atkinson & Shiffrin (1968) introduit la distinction entre mémoires sensorielles, mémoire à court terme et mémoire à long terme — posant les bases des modèles actuels, affinés par Baddeley."
+    },
+    {
+      q: "Pourquoi ce qui compte ce sont les connexions, pas le nombre de neurones ?",
+      a: ["L'apprentissage repose sur la qualité des synapses créées, pas le volume","Plus on a de neurones, plus les capacités de mémoire sont grandes","Les neurones se multiplient à chaque nouvel apprentissage significatif","La densité neuronale détermine seule les capacités de mémorisation"],
+      correct: 0,
+      explain: "La mémoire n'est pas une question de quantité de neurones — on en a des milliards dès la naissance. C'est la qualité et la densité des connexions synaptiques qui déterminent les capacités de mémorisation."
+    },
+    {
+      q: "Qu'est-ce que l'observatoire des mémoires 'Mnesis' de Francis Eustache ?",
+      a: ["Un modèle cartographiant les grands systèmes de mémoire en interaction","Un outil de diagnostic des troubles cliniques de la mémoire","Un logiciel d'apprentissage par répétition espacée pour enseignants","Une base de données de neurones observés en imagerie cérébrale"],
+      correct: 0,
+      explain: "Le système Mnesis (Eustache, Caen) cartographie les grands systèmes de mémoire en interaction — mémoires perceptives, sémantique, épisodique, procédurale, MdT — ancrés dans leur localisation cérébrale."
+    },
+    {
+      q: "Pourquoi n'existe-t-il pas de mémoire infantile avant 3 ans environ ?",
+      a: ["La mémoire épisodique se développe tardivement, les structures cérébrales ne sont pas matures","Les bébés ne disposent d'aucune forme de mémoire avant cet âge","La mémoire sémantique bloque la mémoire épisodique avant cet âge","C'est un phénomène culturel et non neurologique ou biologique"],
+      correct: 0,
+      explain: "L'amnésie infantile s'explique par la maturation tardive des structures hippocampiques nécessaires à l'encodage des souvenirs autobiographiques. Avant 3 ans, la mémoire épisodique n'est pas suffisamment développée."
+    },
+    {
+      q: "Que révèle la 'profondeur de l'oubli' sur la nature de la compréhension ?",
+      a: ["La compréhension est un continuum : plus on a exploré, moins on oublie","La profondeur de l'oubli prouve que la compréhension est binaire","La profondeur de compréhension ne change rien au taux d'oubli final","Plus on comprend, moins on oublie, mais seulement en mémoire épisodique"],
+      correct: 0,
+      explain: "La compréhension est un gradient, pas un état binaire. Une compréhension superficielle génère peu de connexions — la trace est fragile. Une compréhension profonde crée un réseau dense qui résiste mieux à l'oubli."
+    },
+    {
+      q: "Que préconise concrètement la 'réactivation à rythme expansé' ?",
+      a: ["Réviser à intervalles croissants : J+1, J+7, J+30, J+60 environ","Réviser chaque jour à heure fixe, sans varier les intervalles","Faire une seule longue révision intensive avant chaque examen","Réviser uniquement quand on sent qu'on commence à oublier"],
+      correct: 0,
+      explain: "La réactivation expansée espace progressivement les reprises : J+1, J+7, J+30, J+60… Chaque récupération réussie réinitialise le compteur et permet d'allonger l'intervalle suivant."
+    },
+    {
+      q: "Pourquoi les enseignants sont-ils souvent mal informés sur la mémoire ?",
+      a: ["C'est l'un des domaines les moins transmis aux professionnels de l'éducation","Les enseignants sont bien formés mais n'appliquent pas ces connaissances","Les élèves n'ont pas besoin de stratégies de mémorisation enseignées","La recherche sur la mémoire est trop récente pour la formation initiale"],
+      correct: 0,
+      explain: "La recherche identifie un paradoxe : la mémoire est au cœur de tout apprentissage, mais c'est l'un des domaines les moins connus des professionnels de l'éducation dans leur formation."
+    },
+    {
+      q: "Quelle est la différence entre mémoire déclarative et procédurale ?",
+      a: ["La déclarative se verbalise (savoir que…), la procédurale s'exécute (savoir faire…)","La déclarative est bien plus durable que la mémoire procédurale","La mémoire procédurale est exclusivement motrice et corporelle","Il n'y a pas de différence fonctionnelle réelle entre ces deux mémoires"],
+      correct: 0,
+      explain: "La mémoire déclarative (sémantique + épisodique) est explicite et verbalisable. La mémoire procédurale est implicite : on sait faire sans toujours pouvoir expliquer comment — comme faire du vélo."
+    },
+    {
+      q: "Comment les mémoires perceptives contribuent-elles à l'apprentissage ?",
+      a: ["Elles permettent une reconnaissance durable et ancrent les savoirs dans les sens","Elles remplacent la mémoire sémantique pour les apprentissages complexes","Elles ne contribuent qu'à la formation des mémoires émotionnelles","Elles sont exclusivement visuelles et ne concernent pas les autres sens"],
+      correct: 0,
+      explain: "Les mémoires perceptives sont souvent plus durables que la sémantique. Ancrer un apprentissage dans plusieurs canaux sensoriels crée un réseau de traces plus riche — d'où l'intérêt des approches multimodales."
+    },
+    {
+      q: "Pourquoi externaliser sa mémoire (notes, internet) ne suffit-il pas ?",
+      a: ["Sans encodage interne minimal, on ne sait pas chercher ni réutiliser ces infos","Les outils externes remplacent entièrement la mémoire interne efficacement","Les outils externes n'ont aucun impact positif sur la mémoire interne","Externaliser systématiquement améliore et libère la mémoire à long terme"],
+      correct: 0,
+      explain: "L'externalisation peut soulager la mémoire pour certaines informations. Mais sans encodage interne, on ne sait pas ce qu'on cherche ni comment interpréter ce qu'on trouve. La mémoire interne reste indispensable."
+    },
+    {
+      q: "Pourquoi le lexique spécialisé est-il important pour la mémorisation scolaire ?",
+      a: ["Les mots sont des ancres de réseaux sémantiques, facilitant les connexions","Le lexique n'influence que la mémoire procédurale et les automatismes","Un lexique riche compense toutes les difficultés de compréhension","La mémorisation scolaire est totalement indépendante du vocabulaire"],
+      correct: 0,
+      explain: "Les mots et symboles fonctionnent comme des nœuds dans les réseaux sémantiques. Maîtriser le vocabulaire d'un domaine crée des ancres qui permettent de connecter et retenir les nouvelles informations efficacement."
+    },
+    {
+      q: "Quel lien y a-t-il entre mémoire prospective et organisation des révisions ?",
+      a: ["Elle permet de planifier intentionnellement les reprises espacées futures","Elle ne concerne que les adultes et non les élèves scolaires","Elle n'a aucun rôle dans l'apprentissage ou les révisions scolaires","Elle remplace la nécessité de pratiquer la répétition espacée"],
+      correct: 0,
+      explain: "La mémoire prospective (se souvenir de ce qu'on doit faire) est indispensable à l'organisation des révisions : planifier 'je réviserai ce chapitre dans 7 jours' et s'en souvenir à ce moment-là."
+    }
+  ],
+
+  // ─────────────── J'APPROCHE DE L'EXPERTISE (30 questions) ───────────────
+  expert: [
+    {
+      q: "Un élève révise intensément la veille et obtient A, puis oublie tout un mois après. Pourquoi ?",
+      a: ["La révision massive active la MdT sans consolidation synaptique durable en MLT","L'élève manque simplement de motivation pour retenir à long terme","La matière était trop difficile pour être mémorisée durablement","L'examen prouve un apprentissage réel mais naturellement éphémère"],
+      correct: 0,
+      explain: "La révision massive crée une activation forte en MdT — suffisante pour un examen proche. Sans reprises espacées, la myélinisation est insuffisante et les synapses ne se consolident pas en MLT."
+    },
+    {
+      q: "Pourquoi la 'difficulté désirable' contredit-elle l'intuition de facilité ?",
+      a: ["Les conditions difficiles (rappel actif, espacement) semblent pénibles mais sont plus efficaces","Les difficultés découragent systématiquement et nuisent aux apprentissages","La facilité et la mémorisation durable vont naturellement de pair","Ce principe n'est pas applicable en contexte scolaire réel"],
+      correct: 0,
+      explain: "Les conditions d'apprentissage les plus efficaces (récupération active, espacement) sont aussi les plus inconfortables. Les élèves préfèrent souvent la répétition fluente mais inefficace à la récupération difficile mais puissante."
+    },
+    {
+      q: "Comment articuler la règle de Hebb avec la répétition espacée ?",
+      a: ["Chaque récupération renforce les connexions synaptiques, l'espacement maximise cet effet","La règle de Hebb s'applique uniquement à la mémoire procédurale automatisée","L'espacement affaiblit les connexions de Hebb par le manque de stimulation","Les deux phénomènes sont totalement indépendants l'un de l'autre"],
+      correct: 0,
+      explain: "Chaque reprise réactive le réseau mnésique et renforce les connexions selon Hebb. L'espacement optimal intervient juste avant l'extinction — maximisant l'effort de récupération et le renforcement synaptique."
+    },
+    {
+      q: "Quelle est la limite principale de la courbe d'Ebbinghaus pour la pédagogie ?",
+      a: ["Elle sous-estime l'influence du sens, du contexte et des connaissances préalables","Elle n'a pas été répliquée dans aucune étude scientifique moderne","Elle s'applique uniquement aux adultes et pas aux élèves scolaires","Elle suppose que tous les élèves oublient exactement à la même vitesse"],
+      correct: 0,
+      explain: "Basée sur du matériel artificiel sans sens, la courbe d'Ebbinghaus est modulée en contexte réel par le sens, les connaissances préalables, l'émotion et la motivation — la rendant une approximation, pas une loi."
+    },
+    {
+      q: "Comment l'effet test améliore-t-il le transfert vers de nouveaux contextes ?",
+      a: ["La récupération active crée des connexions latérales rendant les savoirs flexibles","L'effet test améliore uniquement la récupération directe sans transfert","Le transfert est lié à la compréhension seule, pas à la mémorisation","Le test améliore le transfert uniquement avec des formats de test identiques"],
+      correct: 0,
+      explain: "L'effet test enrichit le réseau sémantique autour de chaque concept : chaque récupération active des connexions nouvelles. Ces connexions rendent la connaissance accessible depuis des angles variés — ce que requiert le transfert."
+    },
+    {
+      q: "Pourquoi l'interleaving est-il plus efficace que réviser par blocs ?",
+      a: ["Il force à discriminer les contenus et récupérer la bonne stratégie à chaque item","L'interleaving n'est efficace que pour les apprentissages mathématiques","Le bloc est toujours supérieur pour les apprentissages complexes et avancés","L'interleaving fonctionne uniquement avec des élèves très expérimentés"],
+      correct: 0,
+      explain: "L'interleaving mélange les contenus : le cerveau doit à chaque item récupérer la bonne stratégie, ce qui renforce la discrimination, la récupération et le transfert — au prix d'une sensation d'inconfort (difficulté désirable)."
+    },
+    {
+      q: "Comment le modèle de Tulving éclaire-t-il la sémantisation scolaire ?",
+      a: ["L'épisodique et la sémantique interagissent, l'enseignant transforme l'un en l'autre","Les deux systèmes sont indépendants, le pédagogique porte sur le sémantique seul","L'épisodique ne joue aucun rôle dans les apprentissages scolaires formels","Tulving réfute la distinction entre mémoire épisodique et sémantique"],
+      correct: 0,
+      explain: "Pour Tulving, les deux systèmes interagissent : un apprentissage commence épisodiquement puis doit être sémantisé. Le travail de l'enseignant est précisément ce passage vers un savoir généralisable."
+    },
+    {
+      q: "Entre relire 5 fois et se tester 2 fois espacé, qui mémorise le mieux ?",
+      a: ["Celui qui se teste 2 fois : effet test, espacement et signal d'erreur combinés","Celui qui relit 5 fois : la répétition massive garantit une meilleure trace","Les deux ont des résultats identiques sur le long terme","Cela dépend exclusivement du type de contenu étudié"],
+      correct: 0,
+      explain: "Le second cumule trois avantages : l'effet test (récupération active), l'espacement (renforcement synaptique) et le signal d'erreur de prédiction. Le premier crée une illusion de maîtrise sans consolidation durable."
+    },
+    {
+      q: "Qu'est-ce que l'amnésie de source et comment impacte-t-elle l'apprentissage ?",
+      a: ["On retient l'info mais oublie sa provenance, créant des confusions de fiabilité","L'amnésie de source signifie qu'on a oublié toute l'information concernée","Elle ne concerne que la mémoire épisodique des adultes expérimentés","Elle est sans aucune conséquence sur les apprentissages scolaires formels"],
+      correct: 0,
+      explain: "L'amnésie de source peut mener à accepter comme vraie une information fausse apprise par erreur — d'où l'importance de travailler sur la métacognition et la fiabilité des sources en classe."
+    },
+    {
+      q: "Comment la surcharge de la MdT interfère-t-elle avec l'encodage en MLT ?",
+      a: ["La saturation laisse sans ressources pour les opérations d'encodage profond","La saturation de la MdT empêche uniquement la récupération des infos","La MdT saturée redirige automatiquement les informations vers la MLT","La charge cognitive n'affecte que la récupération, pas l'encodage"],
+      correct: 0,
+      explain: "L'encodage en MLT requiert des ressources pour créer des connexions et élaborer. Si la MdT est saturée par le traitement brut, ces opérations d'élaboration ne peuvent avoir lieu — l'information s'efface rapidement."
+    },
+    {
+      q: "Pourquoi la myélinisation argue-t-elle neurologiquement pour l'espacement des révisions ?",
+      a: ["La myélinisation est progressive : plusieurs sessions espacées l'optimisent mieux","La myélinisation se produit uniquement lors de la première exposition","Une session intensive produit autant de myélinisation que des sessions espacées","La myélinisation concerne uniquement les automatismes moteurs corporels"],
+      correct: 0,
+      explain: "La myélinisation requiert des activations répétées et espacées. Une seule session longue ne produit pas l'épaississement myélinique qu'engendrent plusieurs expositions réparties dans le temps."
+    },
+    {
+      q: "Quel lien y a-t-il entre mémoire prospective et apprentissage autorégulé ?",
+      a: ["Elle permet de planifier les progrès et se projeter dans les améliorations futures","Elle ne concerne que la planification des tâches quotidiennes ordinaires","Elle n'a aucun rapport avec l'apprentissage ou la cognition scolaire","Elle remplace la nécessité de pratiquer la répétition espacée"],
+      correct: 0,
+      explain: "La mémoire prospective est le substrat neurologique de l'autorégulation : 'Quelles améliorations allons-nous tenter ?' C'est exactement ce que fait un apprenant autorégulé : planifier, anticiper, projeter ses actions."
+    },
+    {
+      q: "Que nuance Latimier sur le rythme idéal de révision espacée ?",
+      a: ["Il n'existe pas de rythme parfait universel : c'est le fait de répéter qui compte","Il existe un rythme optimal universel : J+1, J+7, J+30 précisément","Le rythme doit être strictement identique pour tous les élèves d'un niveau","Les intervalles doivent être constants et non croissants entre les reprises"],
+      correct: 0,
+      explain: "Les travaux de Latimier montrent que le principe d'espacement est robuste, mais les durées exactes varient selon les individus et les contenus. Ce qui est constant : répéter activement, espacer — pas les durées précises."
+    },
+    {
+      q: "Un enseignant enseigne sans activer les connaissances préalables. Quel impact ?",
+      a: ["Les nouvelles informations ont peu d'ancres neuronales et s'oublient rapidement","Aucun impact : la mémorisation est totalement indépendante du contexte préalable","Impact positif : partir de zéro évite les interférences avec l'ancien","Impact négatif uniquement pour les élèves ayant des troubles de l'attention"],
+      correct: 0,
+      explain: "Selon la règle de Hebb, les nouvelles informations se consolident en s'ancrant sur des réseaux préexistants. Sans activation des préalables, elles restent isolées, peu connectées, et très vulnérables à l'oubli rapide."
+    },
+    {
+      q: "Pourquoi distinguer 'se souvenir' et 'savoir' est-il important pour l'évaluation ?",
+      a: ["'Se souvenir' est épisodique et contextuel, 'savoir' est sémantique et général","Les deux processus sont toujours présents simultanément et indissociables","'Savoir' est supérieur à 'se souvenir' pour absolument tous les apprentissages","Cette distinction théorique n'a pas d'implication pratique pour l'évaluation"],
+      correct: 0,
+      explain: "Tulving distingue la mémoire épisodique (souvenir du contexte d'apprentissage) de la sémantique (connaissance sans souvenir du contexte). La sémantisation est l'objectif : transformer le vécu en savoir robuste et décontextualisé."
+    },
+    {
+      q: "Comment l'architecture multi-systèmes de la mémoire justifie-t-elle la multimodalité ?",
+      a: ["Mobiliser plusieurs systèmes crée un réseau de traces redondant et résistant","Les approches multimodales n'ont aucun avantage prouvé pour la mémorisation","Un seul canal mémoriel suffit si l'encodage initial est suffisamment profond","La multimodalité n'est efficace que pour les jeunes enfants de moins de 6 ans"],
+      correct: 0,
+      explain: "Chaque système mémoriel crée une trace distincte. Ancrer une connaissance dans plusieurs systèmes simultanément crée un réseau de traces interconnectées — chacune pouvant servir d'indice de récupération aux autres."
+    },
+    {
+      q: "Que signifie 'surapprentissage' et quelle en est la limite ?",
+      a: ["Réviser au-delà de la maîtrise a un rendement décroissant dans la même session","Le surapprentissage est toujours bénéfique : plus on révise, mieux c'est","Le surapprentissage est recommandé uniquement pour la mémoire procédurale","Le surapprentissage n'existe pas en réalité : on ne peut jamais trop réviser"],
+      correct: 0,
+      explain: "Le surapprentissage peut ancrer des automatismes mais présente un rendement marginal décroissant. Le même temps serait plus efficacement investi dans une prochaine session espacée qui réactivera le réseau avant extinction."
+    },
+    {
+      q: "Comment les différentes phases du sommeil contribuent-elles à la mémoire ?",
+      a: ["Le sommeil lent consolide les mémoires déclaratives, le REM les procédurales","Toutes les phases du sommeil ont exactement le même effet mémoriel","Seul le sommeil profond a un impact avéré sur la mémorisation durable","Le sommeil n'affecte que la mémoire épisodique et pas la sémantique"],
+      correct: 0,
+      explain: "Le sommeil lent à ondes lentes favorise les mémoires déclaratives (faits, événements) ; le sommeil REM consolide les mémoires procédurales et émotionnelles. Un sommeil complet avec toutes les phases est donc optimal."
+    },
+    {
+      q: "Pourquoi chercher une réponse active un encodage plus fort que la recevoir directement ?",
+      a: ["L'effort génère une prédiction ; la réponse crée un signal d'erreur puissant","Parce que la frustration de chercher augmente naturellement la motivation","Parce que les élèves qui cherchent sont mécaniquement plus attentifs","Parce que l'effort mental est une fin en soi dans tout apprentissage"],
+      correct: 0,
+      explain: "Le cerveau fonctionne par prédictions. Chercher une réponse génère une prédiction active. Recevoir la réponse crée un signal d'erreur qui déclenche un encodage fort — ce mécanisme est court-circuité si on donne d'emblée la réponse."
+    },
+    {
+      q: "Comment la recherche remet-elle en question le 'cours magistral suivi d'exercices' ?",
+      a: ["Sans reprises espacées, la trace s'efface vite malgré la compréhension initiale","Elle valide entièrement la pratique : comprendre puis exercer suffit toujours","Elle recommande de supprimer les exercices en faveur d'une écoute pure","Elle n'a aucune implication pour la structure du cours magistral classique"],
+      correct: 0,
+      explain: "Le cours active l'encodage initial ; les exercices renforcent la compréhension. Mais sans reprises espacées ultérieures (J+7, J+30), la courbe de l'oubli élimine la majorité du contenu dans les semaines suivantes."
+    },
+    {
+      q: "Qu'est-ce que l'effet de génération et pourquoi est-il lié à la répétition espacée ?",
+      a: ["Générer soi-même une réponse, même partielle, produit un encodage plus fort","L'effet de génération prouve que les erreurs sont systématiquement bénéfiques","L'effet de génération n'est applicable qu'aux mathématiques et sciences","Générer des réponses est moins efficace que lire des résumés bien structurés"],
+      correct: 0,
+      explain: "L'effet de génération montre que produire une réponse — même imparfaite — crée un encodage plus profond que lire la réponse. Combiné à l'espacement, cela produit le cycle optimal : générer → feedback → espacer → récupérer."
+    },
+    {
+      q: "Comment articuler répétition espacée et gestion de la charge cognitive en classe ?",
+      a: ["Alterner instruction nouvelle et récupération active sans surcharger une session","Maximiser le contenu par session pour optimiser le temps d'apprentissage","Faire des révisions uniquement lors des sessions à faible charge cognitive","Séparer complètement les phases d'apprentissage et de révision dans l'année"],
+      correct: 0,
+      explain: "L'optimisation requiert un équilibre : instruction nouvelle fragmentée (charge modérée) + récupération active régulière (fort bénéfice mnésique) + reprises inter-séances espacées selon le rythme expansé."
+    },
+    {
+      q: "Pourquoi la mémoire sémantique est-elle plus vulnérable que la procédurale ?",
+      a: ["La sémantique requiert des reprises conscientes ; la procédurale devient automatique","La sémantique est moins importante que la mémoire procédurale et motrice","La mémoire sémantique se consolide bien mieux pendant le sommeil","La mémoire procédurale s'oublie aussi rapidement que la mémoire sémantique"],
+      correct: 0,
+      explain: "La mémoire procédurale devient très robuste une fois automatisée — elle résiste bien à l'oubli. La mémoire sémantique reste vulnérable sans reprises espacées intentionnelles, car elle n'est pas automatisée de la même façon."
+    },
+    {
+      q: "Que signifie 'toute information est d'abord épisodique' pour l'enseignement ?",
+      a: ["Il faut soigner le contexte initial d'encodage avant de viser la généralisation","Le contexte d'encodage est sans importance, seul le contenu compte vraiment","L'épisodique est un obstacle à la sémantisation qu'il faut contourner","Les expériences initiales négatives ne nuisent pas aux apprentissages futurs"],
+      correct: 0,
+      explain: "Si toute connaissance passe d'abord par l'épisodique, le contexte d'apprentissage importe énormément. Une expérience négative crée une trace difficile à sémantiser. Un contexte positif et attentionnel enrichit l'encodage initial."
+    },
+    {
+      q: "Comment la neuroscience invalide-t-elle le mythe des styles d'apprentissage ?",
+      a: ["Il n'existe pas de style fixé : la multimodalité bénéficie à tous les apprenants","Les styles d'apprentissage sont entièrement validés par la neuroscience","Chaque individu a un système mémoriel dominant qu'il faut absolument identifier","La multimodalité n'est efficace que pour les élèves ayant des troubles dys-"],
+      correct: 0,
+      explain: "Le mythe VARK est largement réfuté. Ce qui est validé : activer simultanément plusieurs canaux (visuel, auditif, kinesthésique, émotionnel) crée un réseau de traces dense et résistant pour l'ensemble des apprenants."
+    },
+    {
+      q: "Comment intégrer la répétition espacée en classe sans surcharger l'emploi du temps ?",
+      a: ["Des rituels de réactivation brefs en début de séance sur les semaines précédentes","Elle ne peut pas être intégrée en classe, seulement en révision personnelle","Elle nécessite obligatoirement des outils numériques spécialisés et coûteux","Elle est applicable uniquement en lycée et en université, pas avant"],
+      correct: 0,
+      explain: "La répétition espacée ne nécessite pas de temps supplémentaire mais une redistribution : remplacer 10 minutes de cours par une récupération active sur les contenus antérieurs, alterner nouveaux et anciens contenus."
+    },
+    {
+      q: "Quel lien entre profondeur du traitement (Craik & Lockhart) et durabilité mémorielle ?",
+      a: ["Un traitement sémantique profond crée une trace plus durable qu'un traitement superficiel","La profondeur de traitement n'influence pas du tout la durée de la trace","Un traitement superficiel répété est aussi efficace qu'un traitement profond","La durabilité dépend exclusivement de l'espacement, pas de la profondeur"],
+      correct: 0,
+      explain: "Craik & Lockhart montrent que la durabilité d'une trace dépend de la profondeur du traitement lors de l'encodage. Traiter le sens et les connexions d'un concept crée une trace plus profonde et durable qu'un traitement formel."
+    },
+    {
+      q: "Pourquoi un élève peut-il 'savoir' en révision puis oublier à l'examen le lendemain ?",
+      a: ["La révision reposait sur la reconnaissance, l'examen requiert un rappel libre","L'élève était stressé, le cortisol efface systématiquement les traces récentes","Les révisions de la veille sont toujours insuffisantes par définition absolue","L'oubli d'une nuit est inévitable pour absolument tous les apprentissages"],
+      correct: 0,
+      explain: "Si les révisions étaient basées sur la relecture ou reconnaissance, l'élève a développé de la fluence sans capacité de rappel libre. L'examen requiert de récupérer sans indice — un processus non entraîné spécifiquement."
+    },
+    {
+      q: "Pourquoi comprendre n'est-il pas suffisant pour mémoriser durablement ?",
+      a: ["Comprendre crée une trace initiale ; sans reprises espacées, elle s'efface","Comprendre suffit : les révisions ne servent qu'aux contenus non compris","La compréhension profonde se convertit automatiquement en mémoire longue","Les reprises espacées sont inutiles si la compréhension initiale est solide"],
+      correct: 0,
+      explain: "La compréhension crée les premières connexions sémantiques — indispensable. Mais sans récupération active et espacée, ces connexions s'affaiblissent selon la courbe d'Ebbinghaus. Comprendre sans réviser espacé ne garantit pas la rétention."
+    },
+    {
+      q: "Qu'est-ce que l'effet de primauté et de récence dans la mémorisation ?",
+      a: ["On retient mieux le début et la fin d'une liste que son milieu","On retient uniquement le dernier élément d'une liste ou d'un cours","On retient uniquement le premier élément d'une liste ou d'un cours","On retient de façon parfaitement uniforme tous les éléments d'une liste"],
+      correct: 0,
+      explain: "Les effets de primauté (début de liste mieux mémorisé) et de récence (fin de liste mieux mémorisée) montrent que le milieu d'une séquence est le moins bien retenu — justifiant de varier les moments de révision dans une session."
+    },
+    {
+      q: "Analyser : deux élèves révisent sur 3 semaines. L'un bloque par thème, l'autre mélange les thèmes. Lequel retient mieux à terme ?",
+      a: ["Celui qui mélange (interleaving) : la discrimination forcée renforce la récupération","Celui qui révise par blocs : la concentration thématique garantit une trace forte","Les deux ont des résultats totalement identiques sur le long terme","Cela dépend exclusivement de la complexité des thèmes concernés"],
+      correct: 0,
+      explain: "L'interleaving force le cerveau à discriminer les contenus et à choisir la bonne stratégie à chaque item — renforçant la récupération et le transfert. Le blocage donne une impression de maîtrise mais produit moins de connexions discriminantes."
+    }
+  ]
+};
+
+// ═══════════════════ STATE ═══════════════════
+const LEVELS = ['decouvre', 'alaise', 'expert'];
+const LEVEL_NAMES = { decouvre: 'Je découvre', alaise: 'Je suis à l\'aise', expert: 'J\'approche de l\'expertise' };
+const LEVEL_ICONS = { decouvre: '🌱', alaise: '⚡', expert: '🔬' };
+const LEVEL_DESCS = { decouvre: 'Repérage & compréhension explicite', alaise: 'Liens, nuances & distinctions fines', expert: 'Analyse, transfert & cas complexes' };
+const PASS_SCORE = 80;
+const Q_PER_SESSION = 10;
+
+let state = {
+  unlockedLevel: 0, completedLevels: [],
+  currentLevel: 0, sessionQuestions: [],
+  currentQ: 0, score: 0, errors: [], answered: false
+};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('memoire_quiz_state');
+    if (s) { const sv = JSON.parse(s); state.unlockedLevel = sv.unlockedLevel || 0; state.completedLevels = sv.completedLevels || []; }
+  } catch(e) {}
+}
+function saveState() {
+  try { localStorage.setItem('memoire_quiz_state', JSON.stringify({ unlockedLevel: state.unlockedLevel, completedLevels: state.completedLevels })); } catch(e) {}
+}
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function renderHome() {
+  const grid = document.getElementById('levels-grid');
+  grid.innerHTML = '';
+  LEVELS.forEach((level, i) => {
+    const unlocked = i <= state.unlockedLevel;
+    const completed = state.completedLevels.includes(level);
+    grid.innerHTML += `<div class="level-card ${completed ? 'completed' : unlocked ? 'unlocked' : 'locked'}">
+      ${completed ? '<div class="lc-check">✓</div>' : ''}
+      <div class="lc-icon">${LEVEL_ICONS[level]}</div>
+      <div class="lc-name">${LEVEL_NAMES[level]}</div>
+      <div class="lc-desc">${LEVEL_DESCS[level]}</div>
+    </div>`;
+  });
+  const allDone = state.completedLevels.length === 3;
+  const btn = document.getElementById('btn-start');
+  if (allDone) { btn.textContent = '🧠 Voir mon badge'; btn.onclick = () => showScreen('badge'); }
+  else { btn.textContent = `Commencer — ${LEVEL_NAMES[LEVELS[state.unlockedLevel]]} →`; btn.onclick = startCurrentLevel; }
+}
+
+function startCurrentLevel() {
+  const level = LEVELS[state.unlockedLevel];
+  const pool = shuffle(QUESTIONS[level]).slice(0, Q_PER_SESSION);
+  state.sessionQuestions = pool.map(q => {
+    const answers = q.a.map((text, i) => ({ text, originalIndex: i }));
+    const shuffled = shuffle(answers);
+    const newCorrect = shuffled.findIndex(a => a.originalIndex === q.correct);
+    return { q: q.q, a: shuffled.map(a => a.text), correct: newCorrect, explain: q.explain };
+  });
+  state.currentQ = 0; state.score = 0; state.errors = [];
+  state.currentLevel = state.unlockedLevel;
+  showScreen('quiz'); renderQuestion();
+}
+
+function renderQuestion() {
+  const q = state.sessionQuestions[state.currentQ];
+  const tagClasses = ['tag-decouvre', 'tag-alaise', 'tag-expert'];
+  document.getElementById('quiz-level-tag').textContent = LEVEL_NAMES[LEVELS[state.currentLevel]];
+  document.getElementById('quiz-level-tag').className = 'quiz-level-tag ' + tagClasses[state.currentLevel];
+  document.getElementById('quiz-progress').textContent = `Q ${state.currentQ + 1}/${Q_PER_SESSION}`;
+  document.getElementById('quiz-score-mini').textContent = `Score : ${state.score}%`;
+  document.getElementById('q-num').textContent = `Question ${state.currentQ + 1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('progress-fill').style.width = (state.currentQ / Q_PER_SESSION * 100) + '%';
+
+  const list = document.getElementById('answers-list');
+  const letters = ['A','B','C','D'];
+  list.innerHTML = '';
+  q.a.forEach((ans, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.innerHTML = `<span class="ans-letter">${letters[i]}</span><span>${ans}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    list.appendChild(btn);
+  });
+  document.getElementById('feedback-box').style.display = 'none';
+  document.getElementById('btn-next').style.display = 'none';
+  state.answered = false;
+}
+
+function selectAnswer(idx) {
+  if (state.answered) return;
+  state.answered = true;
+  const q = state.sessionQuestions[state.currentQ];
+  const btns = document.querySelectorAll('.answer-btn');
+  const isCorrect = idx === q.correct;
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.correct) btn.classList.add('correct');
+    else if (i === idx && !isCorrect) btn.classList.add('wrong');
+    else btn.classList.add('dimmed');
+  });
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box ' + (isCorrect ? 'correct' : 'wrong');
+  fb.style.display = 'block';
+  document.getElementById('fb-verdict').textContent = isCorrect ? '✓ Bonne réponse !' : '✗ Pas tout à fait…';
+  document.getElementById('fb-explain').textContent = q.explain;
+  if (isCorrect) { state.score += 10; document.getElementById('quiz-score-mini').textContent = `Score : ${state.score}%`; }
+  else { state.errors.push({ question: q.q, chosen: q.a[idx], correct: q.a[q.correct], explain: q.explain }); }
+  document.getElementById('btn-next').style.display = 'block';
+  document.getElementById('btn-next').textContent = state.currentQ < Q_PER_SESSION - 1 ? 'Question suivante →' : 'Voir mes résultats →';
+}
+
+function nextQuestion() {
+  state.currentQ++;
+  if (state.currentQ < Q_PER_SESSION) renderQuestion();
+  else showResults();
+}
+
+function showResults() {
+  showScreen('results');
+  const pass = state.score >= PASS_SCORE;
+  const hero = document.getElementById('result-hero');
+  hero.className = 'result-hero ' + (pass ? 'pass' : 'fail');
+  document.getElementById('result-prog-bar').style.background = pass ? 'rgba(255,255,255,0.25)' : 'var(--gray-200)';
+  document.getElementById('result-prog-fill').style.background = pass ? 'rgba(255,255,255,0.85)' : 'var(--indigo)';
+  document.getElementById('result-emoji').textContent = pass ? '🎉' : '💡';
+  document.getElementById('result-score').textContent = state.score + '%';
+  setTimeout(() => { document.getElementById('result-prog-fill').style.width = state.score + '%'; }, 100);
+  document.getElementById('result-verdict').textContent = pass ? 'Niveau validé — bien joué !' : `Il faut 80% pour passer. Encore ${80 - state.score}% manquants !`;
+
+  const errSec = document.getElementById('errors-section');
+  const errList = document.getElementById('errors-list');
+  if (state.errors.length > 0) {
+    errSec.style.display = 'block';
+    errList.innerHTML = state.errors.map(e => `<div class="error-item">
+      <div class="error-q">❓ ${e.question}</div>
+      <div class="error-yours">✗ Votre réponse : ${e.chosen}</div>
+      <div class="error-correct">✓ Bonne réponse : ${e.correct}</div>
+      <div class="error-explain">💡 ${e.explain}</div>
+    </div>`).join('');
+  } else { errSec.style.display = 'none'; }
+
+  const btnNext = document.getElementById('btn-next-level');
+  if (pass) {
+    const levelKey = LEVELS[state.currentLevel];
+    if (!state.completedLevels.includes(levelKey)) state.completedLevels.push(levelKey);
+    const nextIdx = state.currentLevel + 1;
+    if (nextIdx < LEVELS.length) state.unlockedLevel = Math.max(state.unlockedLevel, nextIdx);
+    saveState();
+    btnNext.textContent = state.completedLevels.length === 3 ? '🧠 Récupérer mon badge →' : `Niveau suivant : ${LEVEL_NAMES[LEVELS[nextIdx]]} →`;
+    btnNext.style.display = 'block';
+  } else { btnNext.style.display = 'none'; }
+}
+
+function nextLevelOrBadge() {
+  if (state.completedLevels.length === 3) showScreen('badge');
+  else { state.unlockedLevel = Math.min(state.currentLevel + 1, LEVELS.length - 1); showScreen('home'); renderHome(); }
+}
+function retryLevel() { showScreen('home'); renderHome(); }
+function resetAll() { state.unlockedLevel = 0; state.completedLevels = []; saveState(); showScreen('home'); renderHome(); }
+function confirmReset() {
+  if (confirm('Effacer tous les scores et recommencer depuis zéro ?')) {
+    localStorage.removeItem('memoire_quiz_state');
+    state.unlockedLevel = 0; state.completedLevels = [];
+    showScreen('home'); renderHome();
+  }
+}
+
+loadState(); renderHome(); showScreen('home');
+</script>
+</body>
+</html>
